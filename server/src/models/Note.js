@@ -32,8 +32,12 @@ const schema = new mongoose.Schema({
   'modified': Date
 })
 
-// from mongo shell: db.notes.createIndex({ userId: 1, title: 'text' }, { unique: 1 })
+// Indexes are created in db.js on startup (autoIndex is off).
+// Title is unique per user (editNote upserts by title); the text index is
+// for searchNotes. A unique *text* index would make every title word unique.
 schema.index({ userId: 1, zettelId: 1 }, { unique: true })
+schema.index({ userId: 1, title: 1 }, { unique: true })
+schema.index({ userId: 1, title: 'text' })
 schema.index({ userId: 1, tags: 1 })
 schema.index({ userId: 1, wikilinks: 1 })
 

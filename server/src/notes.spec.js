@@ -1,4 +1,4 @@
-import { ALL_NOTES, ADD_NOTE, REGISTER } from './queries.js'
+import { ALL_NOTES, ADD_NOTE, REGISTER, SEARCH_NOTES } from './queries.js'
 import mongoose from 'mongoose'
 import Note from './models/Note.js'
 import User from './models/User.js'
@@ -136,6 +136,22 @@ describe('deletion works', () => {
 
     const result2 = await serverExecute(ADD_NOTE, { note })
     expect(result2.errors[0].message).toContain('duplicate key')
+  })
+})
+
+
+describe('search', () => {
+  test('titles can share words and are found by word', async () => {
+    const titles = ['react hooks', 'react router']
+
+    for (const [i, title] of titles.entries()) {
+      const note = { title, zettelId: `30000${i}`, text: 'text' }
+      const result = await serverExecute(ADD_NOTE, { note })
+      expect(result.errors).toBeUndefined()
+    }
+
+    const { data } = await serverExecute(SEARCH_NOTES, { input: 'router' })
+    expect(data.searchNotes.map(n => n.title)).toEqual(['react router'])
   })
 })
 

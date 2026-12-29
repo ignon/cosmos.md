@@ -36,3 +36,11 @@ export const LOGIN = `#graphql
     }
   }
 `
+
+export const SEARCH_NOTES = `#graphql
+  query searchNotes($input: String!) {
+    searchNotes(input: $input) {
+      title
+    }
+  }
+`
