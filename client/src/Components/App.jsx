@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { useTimer, until } from '../utils/utils'
 import useEditNote from '../operations/mutations/editNote'
 import { useHistory } from 'react-router'
-import LoginForm from './LoginForm.js'
+import LoginForm from './LoginForm'
 import { Link } from 'react-router-dom'
 import RegisterForm from './RegisterForm'
 
@@ -80,6 +80,12 @@ const TopBar = () => {
   const [loginOpen, setLoginOpen] = useState(false)
   const [registerOpen, setRegisterOpen] = useState(false)
 
+  // Links without a target, so block react-router's navigation
+  const openModal = (setOpen) => (event) => {
+    event.preventDefault()
+    setOpen(true)
+  }
+
 
   const onLogout = () => {
     logout()
@@ -94,12 +100,12 @@ const TopBar = () => {
       <div style={{display: 'flex', flexDirection: 'row', margin: 0, padding: 0, alignItems: 'center'}}>
         {!isLoggedIn 
           ? <>
-            <Link onClick={() => setLoginOpen(true)}>Login</Link>
-            <Link onClick={() => setRegisterOpen(true)}>Register</Link>
+            <Link onClick={openModal(setLoginOpen)}>Login</Link>
+            <Link onClick={openModal(setRegisterOpen)}>Register</Link>
           </>
           : <>
             {/* <TagField /> */}
-            <Link onClick={onLogout}>Logout</Link>
+            <Link onClick={event => { event.preventDefault(); onLogout() }}>Logout</Link>
           </>
         }
       </div>
