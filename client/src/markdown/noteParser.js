@@ -27,7 +27,7 @@ const matchGroupsGlobal = (text, regex, groupIndex) => {
 
 const sortAndRemoveDuplicates = (list) => {
   return list
-    .sort()
+    .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
     .filter((item, pos, arr) => !pos || item?.toLowerCase() !== arr[pos - 1]?.toLowerCase())
 }
 
@@ -41,9 +41,12 @@ const parseTags = (text) => {
 }
 
 const parseWikilinks = (text) => {
-  const wikilinkRegex = /\[\[([\w_-]+)\]]/gi
+  // Anything but brackets and pipes, so titles can contain spaces
+  const wikilinkRegex = /\[\[([^[\]|]+)\]\]/g
 
   let wikilinkTitles = matchGroupsGlobal(text, wikilinkRegex, 1)
+    .map(title => title.trim())
+    .filter(Boolean)
   wikilinkTitles = sortAndRemoveDuplicates(wikilinkTitles)
 
   return wikilinkTitles
