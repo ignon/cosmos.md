@@ -44,3 +44,13 @@ export const SEARCH_NOTES = `#graphql
     }
   }
 `
+
+export const FIND_NOTE = `#graphql
+  query findNote($query: String) {
+    findNote(query: $query) {
+      title
+      wikilinks
+      backlinks { title }
+    }
+  }
+`

@@ -1,6 +1,6 @@
 import __ from 'lodash'
 import { parseNote } from '../markdown/noteParser.js'
-import Note from '../models/Note.js'
+import Note, { CASE_INSENSITIVE } from '../models/Note.js'
 import User from '../models/User.js'
 import { requireAuth } from '../middleware/middlewareCheck.js'
 import mongoose from 'mongoose'
@@ -49,7 +49,7 @@ const resolvers = {
           : { userId, title: query }
       }
 
-      return Note.findOne(mongoQuery).exec()
+      return Note.findOne(mongoQuery).collation(CASE_INSENSITIVE).exec()
     },
     searchNotes: async (_, args, ctx) => {
       const userId = ctx.userOrDefaultId
@@ -154,7 +154,8 @@ const resolvers = {
 
       const updatedNote = await Note.findOneAndUpdate({ userId, title }, note, {
         upsert: true,
-        new: true
+        new: true,
+        collation: CASE_INSENSITIVE
       })
 
       await updateRecentNotes(updatedNote, userId)

@@ -1,4 +1,4 @@
-import { ALL_NOTES, ADD_NOTE, REGISTER, SEARCH_NOTES } from './queries.js'
+import { ALL_NOTES, ADD_NOTE, FIND_NOTE, REGISTER, SEARCH_NOTES } from './queries.js'
 import mongoose from 'mongoose'
 import Note from './models/Note.js'
 import User from './models/User.js'
@@ -152,6 +152,42 @@ describe('search', () => {
 
     const { data } = await serverExecute(SEARCH_NOTES, { input: 'router' })
     expect(data.searchNotes.map(n => n.title)).toEqual(['react router'])
+  })
+})
+
+
+describe('note titles', () => {
+  beforeAll(async () => {
+    const notes = [
+      { title: 'Space Note', zettelId: '400000', text: '[[linking note]]' },
+      { title: 'Linking Note', zettelId: '400001', text: '[[ space note ]] [[SPACE NOTE]]' },
+    ]
+
+    for (const note of notes) {
+      const result = await serverExecute(ADD_NOTE, { note })
+      expect(result.errors).toBeUndefined()
+    }
+  })
+
+  test('wikilinks can contain spaces', async () => {
+    const { data } = await serverExecute(FIND_NOTE, { query: 'Linking Note' })
+    expect(data.findNote.wikilinks).toEqual(['space note'])
+  })
+
+  test('notes are found regardless of case', async () => {
+    const { data } = await serverExecute(FIND_NOTE, { query: 'SPACE note' })
+    expect(data.findNote.title).toBe('Space Note')
+  })
+
+  test('backlinks match regardless of case', async () => {
+    const { data } = await serverExecute(FIND_NOTE, { query: 'Space Note' })
+    expect(data.findNote.backlinks.map(n => n.title)).toEqual(['Linking Note'])
+  })
+
+  test('titles differing only by case are duplicates', async () => {
+    const note = { title: 'space NOTE', zettelId: '400002', text: 'text' }
+    const result = await serverExecute(ADD_NOTE, { note })
+    expect(result.errors[0].message).toContain('duplicate key')
   })
 })
 
