@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt'
 import config from '../utils/config.js'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
-import { AuthenticationError } from 'apollo-server'
+import { authenticationError } from '../utils/errors.js'
 import Note from '../models/Note.js'
 
 const generateToken = ({ username, _id: id }) => {
@@ -46,7 +46,7 @@ const resolvers = {
 
 
       if (!user || !passwordCorrect) {
-        throw new AuthenticationError('Invalid username or password')
+        throw authenticationError('Invalid username or password')
       }
 
       const token = generateToken(user)

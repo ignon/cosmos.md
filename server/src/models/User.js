@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 import uniqueValidator from 'mongoose-unique-validator'
 
-const schema = mongoose.Schema({
+const schema = new mongoose.Schema({
   username: {
     type: String,
     minlength: 3,
@@ -19,7 +19,6 @@ const schema = mongoose.Schema({
   }]
 })
 
-schema.index({ username: 1 }, { unique: 1 })
 schema.plugin(uniqueValidator)
 
 const transform = {

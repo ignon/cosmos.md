@@ -2,36 +2,24 @@ import __ from 'lodash'
 import { parseNote } from '../markdown/noteParser.js'
 import Note from '../models/Note.js'
 import User from '../models/User.js'
-import { UserInputError } from 'apollo-server-errors'
 import { requireAuth } from '../middleware/middlewareCheck.js'
 import mongoose from 'mongoose'
 import { escapeRegexSubstring } from '../utils/utils.js'
+import { userInputError } from '../utils/errors.js'
 import { dateScalar } from './customScalars.js'
 
 
-const sortLatestNotes = (notes) => {
-  const maxLength = 10
-
-  const sortedNotes = __.sortBy(notes, n => n.modified)
-  return sortedNotes.reverse().slice(0, maxLength)
-}
+const MAX_RECENT_NOTES = 20
 
 const updateRecentNotes = async (note, userId) => {
   const noteId = note._id
   if (!noteId) return
 
-  console.log({ userId })
-
-  const recentNotes = await User.findByIdAndUpdate(userId, {
-    $addToSet: { recentNotes: noteId }
+  // move note to the end of the list and keep only the latest ones
+  await User.findByIdAndUpdate(userId, { $pull: { recentNotes: noteId } })
+  await User.findByIdAndUpdate(userId, {
+    $push: { recentNotes: { $each: [noteId], $slice: -MAX_RECENT_NOTES } }
   })
-
-  const maxLength = 20
-  if (recentNotes.length > maxLength) {
-    User.findByIdAndUpdate(userId, {
-      recentNotes: sortLatestNotes(recentNotes)
-    })
-  }
 }
 
 
@@ -40,7 +28,7 @@ const resolvers = {
     allNotes: (_, args, ctx) => {
       const userId = ctx.userOrDefaultId
 
-      return Note.find({ userId })
+      return Note.find({ userId }).exec()
     },
     findNote: async (_, { query, title, zettelId }, ctx) => {
       const userId = ctx.userOrDefaultId
@@ -61,14 +49,14 @@ const resolvers = {
           : { userId, title: query }
       }
 
-      return Note.findOne(mongoQuery)
+      return Note.findOne(mongoQuery).exec()
     },
     searchNotes: async (_, args, ctx) => {
       const userId = ctx.userOrDefaultId
       const input = escapeRegexSubstring(args.input)
 
       if (!input && !ctx.userId) {
-        return Note.find({ userId })
+        return Note.find({ userId }).exec()
       }
 
       if (!input) {
@@ -95,8 +83,6 @@ const resolvers = {
       })
         .limit(20)
 
-      console.log({ notes })
-
       return notes
     },
     // findLatestNotes: async (_, args, ctx) => {
@@ -112,7 +98,7 @@ const resolvers = {
 
     //   }
     //   catch(error) {
-    //     throw new UserInputError('Input error ' + error.message, { invalidArgs: true })
+    //     throw userInputError('Input error ' + error.message)
     //   }
     // },
     allTags: async (_, args, ctx) => {
@@ -133,7 +119,7 @@ const resolvers = {
     },
     userId: ({ userId }) => {
       if (typeof userId === 'string') {
-        return mongoose.Types.ObjectId(userId)
+        return new mongoose.Types.ObjectId(userId)
       }
       return userId
     },
@@ -146,17 +132,15 @@ const resolvers = {
       const note = parseNote(args.note)
       note.userId = userId
 
-      console.log('adding note', note.title)
-
       try {
         const newNote = new Note(note)
         const savedNote = await newNote.save()
 
-        updateRecentNotes(savedNote, userId)
+        await updateRecentNotes(savedNote, userId)
         return savedNote.toJSON()
       }
       catch(error) {
-        throw new UserInputError('Input error ' + error.message, { invalidArgs: true })
+        throw userInputError('Input error ' + error.message)
       }
     },
     editNote: async (_, args, ctx) => {
@@ -166,8 +150,6 @@ const resolvers = {
       const note = parseNote(args.note)
       note.userId = ctx.userId
 
-      console.log('EDIT', { note })
-
       const { title } = note
 
       const updatedNote = await Note.findOneAndUpdate({ userId, title }, note, {
@@ -175,8 +157,7 @@ const resolvers = {
         new: true
       })
 
-      console.log({ updatedNote })
-      updateRecentNotes(updatedNote, userId)
+      await updateRecentNotes(updatedNote, userId)
 
       return updatedNote
     },

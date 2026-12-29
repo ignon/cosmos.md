@@ -1,6 +1,4 @@
-import { gql } from 'apollo-server'
-
-export const ALL_NOTES = gql`
+export const ALL_NOTES = `#graphql
   query ALL_NOTES {
     allNotes {
       title
@@ -10,7 +8,7 @@ export const ALL_NOTES = gql`
   }
 `
 
-export const ADD_NOTE = gql`
+export const ADD_NOTE = `#graphql
   mutation addNote($note: NoteArgs){
     addNote(note: $note) {
       title
@@ -23,7 +21,7 @@ export const ADD_NOTE = gql`
   }
 `
 
-export const REGISTER = gql`
+export const REGISTER = `#graphql
   mutation register($username: String!, $password: String!){
     register(username: $username, password: $password) {
       token
@@ -31,16 +29,10 @@ export const REGISTER = gql`
   }
 `
 
-export const LOGIN = gql`
+export const LOGIN = `#graphql
   mutation login($username: String!, $password: String!){
     login(username: $username, password: $password) {
       token
     }
-  }
-`
-
-export const CLEAR_NOTES = gql`
-  mutation clearNotes {
-    response
   }
 `

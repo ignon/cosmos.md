@@ -1,4 +1,4 @@
-import fs from 'file-system'
+import fs from 'fs'
 import path from 'path'
 import Note from '../models/Note.js'
 import User from '../models/User.js'
@@ -50,22 +50,19 @@ const setupNotes = async () => {
 
   let noteId = 100000
 
-  files.forEach(async (file) => {
+  for (const file of files) {
     const { name, text } = file
 
     const note = parseNote({
       title: name,
       text,
-      zettelId: `${noteId++}` //getZettelId()
+      zettelId: `${noteId++}`
     })
-
-    console.log({ note })
 
     note.userId = defaultUserId
 
     await (new Note(note)).save()
-  })
+  }
 }
-
 
 export default setupNotes

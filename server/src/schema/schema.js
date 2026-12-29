@@ -1,11 +1,11 @@
 import _ from 'lodash'
-import { makeExecutableSchema, gql } from 'apollo-server'
+import { makeExecutableSchema } from '@graphql-tools/schema'
 import noteTypeDefs from './noteTypeDefs.js'
 import noteResolvers from './noteResolvers.js'
 import authTypeDefs from './authTypeDefs.js'
 import authResolvers from './authResolvers.js'
 
-const baseTypeDefs = gql`
+const baseTypeDefs = `#graphql
   type Mutation
   type Query
 `

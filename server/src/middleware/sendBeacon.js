@@ -13,7 +13,7 @@ const isDevMode = NODE_ENV === DEVELOPMENT
 export const authorizeFromBody = (req, _res, next) => {
   const { protocol, body, headers } = req
 
-  if (!body.authorization) {
+  if (!body?.authorization) {
     return next()
   }
 

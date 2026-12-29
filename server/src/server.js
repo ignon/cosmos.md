@@ -1,34 +1,13 @@
-import { ApolloServer } from 'apollo-server-express'
+import { ApolloServer } from '@apollo/server'
 import schema from './schema/schema.js'
-import mongoose from 'mongoose'
 import config from './utils/config.js'
-import logger from './utils/logger.js'
 import createDataloaders from './dataloaders/createDataLoaders.js'
 import User from './models/User.js'
-import setupNotes from './setupNotes/setupNotes.js'
 
 let testUser, defaultUser
 
 const { NODE_ENV, NODE_ENVS } = config
 const TEST_MODE = (NODE_ENV === NODE_ENVS.TEST)
-
-const url = config.MONGODB_URI
-
-mongoose.connect(url, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-  useFindAndModify: false,
-  useCreateIndex: true,
-  autoIndex: NODE_ENV !== NODE_ENVS.PRODUCTION
-})
-  .then(() => {
-    logger.info('connected to MongoDB', url)
-    setupNotes()
-  })
-  .catch(error => {
-    logger.info('error connecting to MongoDB:', error.message)
-  })
-
 
 const getUserId = async ({ userId }) => {
   if (userId) return userId
@@ -60,24 +39,22 @@ const getDefaultUserId = async () => {
   return defaultUser._id
 }
 
+export const createContext = async ({ req = {} }) => {
+  const userId = await getUserId(req)
+  const defaultUserId = await getDefaultUserId()
+  const userOrDefaultId = userId || defaultUserId
+
+  return {
+    userId,
+    defaultUserId,
+    userOrDefaultId,
+    loaders: createDataloaders({ userId: userOrDefaultId })
+  }
+}
+
 const server = new ApolloServer({
   schema,
-  playground: false,
-  introspection: true,
-  context: async ({ req={}}) => {
-    const userId = await getUserId(req)
-    const defaultUserId = await getDefaultUserId()
-    const userOrDefaultId = userId || defaultUserId
-
-    console.log({ userId })
-
-    return {
-      userId,
-      defaultUserId,
-      userOrDefaultId,
-      loaders: createDataloaders({ userId: userOrDefaultId })
-    }
-  }
+  introspection: true
 })
 
 export default server

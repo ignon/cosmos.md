@@ -1,10 +1,9 @@
 import { ALL_NOTES, ADD_NOTE, REGISTER } from './queries.js'
-// import Note from './models/Note'
-import server from './server'
 import mongoose from 'mongoose'
 import Note from './models/Note.js'
 import User from './models/User.js'
-import { getNotesInDatabase } from './utils/test_helper.js'
+import connectDatabase from './db.js'
+import { getNotesInDatabase, executeOperation } from './utils/test_helper.js'
 import setupNotes from './setupNotes/setupNotes.js'
 
 /**
@@ -13,8 +12,6 @@ import setupNotes from './setupNotes/setupNotes.js'
  * 2. Tests from back end
  * 3. Ingegration tests with front end
  */
-
-jest.setTimeout(30000)
 
 const notes = [
   {
@@ -34,12 +31,11 @@ const notes = [
   }
 ]
 
-const serverExecute = async (query, variables=null) => {
-  return await server.executeOperation({
-    query,
-    variables
-  })
-}
+const serverExecute = executeOperation
+
+beforeAll(async () => {
+  await connectDatabase()
+})
 
 describe('database is empty', () => {
 
@@ -58,7 +54,6 @@ describe('database is empty', () => {
     }
 
     const result = await serverExecute(ADD_NOTE, { note })
-    console.log(result)
 
     const addedNote = result.data.addNote
     const { title, zettelId, text, tags, wikilinks } = addedNote
@@ -137,7 +132,6 @@ describe('deletion works', () => {
     }
 
     const result = await serverExecute(ADD_NOTE, { note })
-    console.log(result)
     expect(result.data.addNote.title).toBe('ApolloClient2')
 
     const result2 = await serverExecute(ADD_NOTE, { note })
@@ -146,6 +140,6 @@ describe('deletion works', () => {
 })
 
 
-afterAll(() => {
-  mongoose.connection.close()
+afterAll(async () => {
+  await mongoose.connection.close()
 })
