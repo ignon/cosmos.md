@@ -6,122 +6,96 @@ on:
   pull_request:
     branches: [master]
     types: [opened, synchronize]
+
+env:
+  PROJECT_ID: cosmos-md-arde
+  REGION: europe-west1
+  SERVICE: cosmos-md
+  IMAGE: europe-west1-docker.pkg.dev/cosmos-md-arde/cosmos/app
+
 jobs:
-  setup:
+  test_client:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: ./client
     steps:
-      - uses: actions/checkout@v2
-  # test_client:
-  #   needs: setup
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 6
-  #   defaults:
-  #     run:
-  #       working-directory: ./client
-  #   steps:
-  #     - uses: actions/checkout@v2
-  #     - name: npm install
-  #       run: npm install
-  #     - name: lint
-  #       run: npm run lint
-  # test_server:
-  #   needs: setup
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 6
-  #   defaults:
-  #     run:
-  #       working-directory: ./server
-  #   steps:
-  #     - uses: actions/checkout@v2
-  #     - uses: actions/setup-node@v1
-  #       with:
-  #        node-version: '14.17.1'
-  #     - name: where am i?
-  #       run: pwd
-  #     - name: setup .env
-  #       run: echo "${{secrets.SERVER_ENV_STAGE }}" > .env
-  #     - name: npm install
-  #       run: npm install
-  #     - name: ls
-  #       run: ls -al
-  #     - name: lint
-  #       run: npm run lint
-  #     - name: test
-  #       run: npm run test
-  deploy:
-      needs: [setup] #[test_client, test_server]
-      runs-on: ubuntu-latest
-      env:
-        SHOULD_DEPLOY: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-      steps:
-      - name: print info
-        run: echo $SHOULD_DEPLOY
-      - name: Bump version and push tag
-        if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-        uses: anothrNick/github-tag-action@eca2b69f9e2c24be7decccd0f15fdb1ea5906598
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DEFAULT_BUMP: patch
-      - uses: actions/checkout@v2
-      - name: deploy server to heroku
-        if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-        uses: akhileshns/heroku-deploy@v3.12.12
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          heroku_api_key: ${{secrets.HEROKU_API_KEY}}
-          heroku_app_name: "cosmos-md"
-          heroku_email: "ignomagames@gmail.com"
-          healthcheck: "https://cosmos-md.herokuapp.com/health"
-          checkstring: "ok"
-          appdir: "server"
-      - name: deploy client to netlify
-        if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-        uses: netlify/actions/build@master
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-          NETLIFY_BASE: client   # Optional Directory to change to before starting build
-          NETLIFY_CMD: npm build
-          NETLIFY_DIR: client/build
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
 
+  test_server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: ./server
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_URI: mongodb://localhost:27017/cosmos-test
+      JWT_TOKEN: testsecret
+      DEFAULT_USER_PASSWORD: testpassword-testpassword-testpassword-xx
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
 
-  # integration_test:
-  #     needs: [test_client, test_server]
-  #     runs-on: ubuntu-latest
-  #     steps:
-  #     - uses: actions/checkout@v2
-  #     - name: integration tests
-  #       run: echo work in progress
-  # deploy:
-  #     needs: [integration_test]
-  #     runs-on: ubuntu-latest
-  #     env:
-  #       SHOULD_DEPLOY: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-  #     steps:
-  #     - name: print info
-  #       run: echo $SHOULD_DEPLOY
-  #     - name: Bump version and push tag
-  #       if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-  #       uses: anothrNick/github-tag-action@eca2b69f9e2c24be7decccd0f15fdb1ea5906598
-  #       env:
-  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #         DEFAULT_BUMP: patch
-  #     - uses: actions/checkout@v2
-  #     - name: deploy server to heroku
-  #       if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-  #       uses: akhileshns/heroku-deploy@v3.12.12
-  #       with:
-  #         heroku_api_key: ${{secrets.HEROKU_API_KEY}}
-  #         heroku_app_name: "arde-phonebook"
-  #         heroku_email: "ignomagames@gmail.com"
-  #         healthcheck: "https://arde-phonebook.herokuapp.com/health"
-  #         checkstring: "ok"
-  #         appdir: "server"
-  #     - name: deploy client to netlify
-  #       if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
-  #       uses: netlify/actions/build@master
-  #       env:
-  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #         NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-  #         NETLIFY_BASE: client   # Optional Directory to change to before starting build
-  #         NETLIFY_CMD: npm build
-  #         NETLIFY_DIR: client/build
+  deploy:
+    needs: [test_client, test_server]
+    if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message), '#skip') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/735917670283/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deploy@cosmos-md-arde.iam.gserviceaccount.com
+          token_format: access_token
+      - uses: docker/login-action@v4
+        with:
+          registry: europe-west1-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+      - name: build and push image
+        run: |
+          docker build -t $IMAGE:${{ github.sha }} .
+          docker push $IMAGE:${{ github.sha }}
+      - id: deploy
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: ${{ env.SERVICE }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}:${{ github.sha }}
+          flags: >-
+            --service-account=cosmos-run@cosmos-md-arde.iam.gserviceaccount.com
+            --allow-unauthenticated
+            --max-instances=1
+            --memory=512Mi
+          secrets: |
+            MONGODB_URI=MONGODB_URI:latest
+            JWT_TOKEN=JWT_TOKEN:latest
+            DEFAULT_USER_PASSWORD=DEFAULT_USER_PASSWORD:latest
+      - name: health check
+        run: curl -fsS --retry 5 --retry-delay 5 ${{ steps.deploy.outputs.url }}/health | grep -q ok
