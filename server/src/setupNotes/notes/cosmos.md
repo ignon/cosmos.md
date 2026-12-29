@@ -2,7 +2,7 @@
 
 *Cosmos.md* is an online [[markdown]]-based [[zettelkasten]] note editor, inspired by Obsidian.md and Roam Research.
 
-Cosmos uses open-source [ToastUI Editor](https://github.com/nhn/tui.editor) so that notes can be editod in [[wysiwyg]] mode. Editing mode can be switched between Markdown and [[wysiwyg]] by pressing the buttons in bottom-right.
+Cosmos uses open-source [ToastUI Editor](https://github.com/nhn/tui.editor) so that notes can be edited in [[wysiwyg]] mode. Editing mode can be switched between Markdown and [[wysiwyg]] by pressing the buttons in bottom-right.
 
 
 Cosmos is a personal wikipedia where you can connect ideas by creating links between notes. You can navigate between notes by clicking [[wikilink]]s (in editor or sidebar) or using search bar (and using next/previous page browser buttons). [[wikilink]]s can be created between notes by surrounding text with two square brackets.
