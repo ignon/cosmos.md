@@ -13,5 +13,3 @@ Notes that are linked to from our current note can be seen under **references** 
 New notes can be created by searching for non-existent note and clicking "Create", or by writing non-existent note name to address bar, or by creating a wikilink to [[non existent note]] and clicking it
 
 You can test modifying and creating notes when not logged in but *NOTHING WILL BE SAVED*!
-
-#draft
